@@ -45,6 +45,10 @@
 	<string>Your location is used to record attendance at the correct site.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Microphone access is required by the camera module used for QR scanning.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Allows the app to save captured photos (such as dispatch or meeting images) to your photo library.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Allows the app to attach or save images used for dispatch and meeting records.</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

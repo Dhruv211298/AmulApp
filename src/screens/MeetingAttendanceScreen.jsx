@@ -62,6 +62,10 @@ const MeetingAttendanceScreen = () => {
   const [isMeetingsLoading, setIsMeetingsLoading] = useState(false);
   // Which meeting was picked from the live list (to highlight its row).
   const [selectedMeetingNo, setSelectedMeetingNo] = useState(null);
+  // Which meeting SYSTEM the picked meeting belongs to (1 current / 2 second).
+  // Sent on submit so the server stores attendance in the right table. Null
+  // whenever the code was typed/scanned instead of picked -> defaults to 1.
+  const [selectedFlag, setSelectedFlag] = useState(null);
   // Current page of the live meeting list (0-based) and the meeting whose full
   // details are shown in the popup (null = closed).
   const [page, setPage] = useState(0);
@@ -88,6 +92,10 @@ const MeetingAttendanceScreen = () => {
       );
       return;
     }
+    // A scanned code is not a table pick -> clear the selection/flag so submit
+    // defaults to system 1 (the server re-checks the code to be safe).
+    setSelectedMeetingNo(null);
+    setSelectedFlag(null);
     setMeetingCode(raw);
   };
 
@@ -157,12 +165,15 @@ const MeetingAttendanceScreen = () => {
       selectedMeetingNo != null && item.meeting_no === selectedMeetingNo;
     if (already) {
       setSelectedMeetingNo(null);
+      setSelectedFlag(null);
       setMeetingCode('');
       return;
     }
     const code = keepDigitsOnly(String(item.meeting_code || ''));
     if (!code) return;
     setSelectedMeetingNo(item.meeting_no);
+    // Remember which system this meeting belongs to (default 1 if absent).
+    setSelectedFlag(Number(item.flag) === 2 ? 2 : 1);
     setMeetingCode(code);
   };
 
@@ -292,6 +303,9 @@ const MeetingAttendanceScreen = () => {
         // against this id and logs employee_id above as who submitted it.
         attendance_emp_id: employeeId,
         meeting_code: meetingCode,
+        // Which meeting system to store this attendance in. Comes from the
+        // picked meeting's flag; a typed/scanned code has no flag -> 1 (current).
+        flag: selectedFlag != null ? selectedFlag : 1,
         device_id: deviceId,
         latitude: position.lat,
         longitude: position.long,
@@ -304,6 +318,8 @@ const MeetingAttendanceScreen = () => {
       );
       if (isSuccess) {
         setMeetingCode('');
+        setSelectedMeetingNo(null);
+        setSelectedFlag(null);
         // Refresh the table for the LOGGED-IN user only, never the entered ID.
         fetchPresentList(loginUserId);
       }
@@ -542,7 +558,13 @@ const MeetingAttendanceScreen = () => {
             <TextInput
               style={[styles.input, styles.codeInput]}
               value={meetingCode}
-              onChangeText={text => setMeetingCode(keepDigitsOnly(text))}
+              onChangeText={text => {
+                // Typing a code by hand clears the table selection/flag so the
+                // submit defaults to system 1 (server re-verifies the code).
+                setSelectedMeetingNo(null);
+                setSelectedFlag(null);
+                setMeetingCode(keepDigitsOnly(text));
+              }}
               keyboardType="number-pad"
               placeholder="Enter meeting code"
               placeholderTextColor="#9AA0AA"

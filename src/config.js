@@ -193,6 +193,40 @@ export const ENDPOINTS = {
   // UPDATEs the device row rather than inserting, so a reinstall replaces the
   // dead token instead of leaving a stale one behind.
   saveFcmToken: `${BASE_URL}/save_fcm_token.php`,                         // POST {employee_id,fcm_token,platform} -> {statusCode,message}
+
+  // --- Outward Register (dispatch gate) ---
+  outwardVehicleList: 'outward_vehicle_list.php',   // POST {employee_id} -> vehicle list for outward
+  outwardInvoiceSave: 'outward_invoice_save.php',   // POST invoice details -> save
+  outwardVehicleOut: 'outward_vehicle_out.php',     // POST -> mark vehicle out
+
+  // --- Vehicle Gate Pass ---
+  gatePass: 'vehicle_gate_pass_data.php',           // POST -> gate pass data
+
+  // --- Milk Indent Gate Pass (IN / OUT) ---
+  milkIndent: 'milk_indent_gate_pass_data.php',     // POST {mode:IN|OUT,...} -> milk indent gatepass data
+
+  // --- Tanker Seal In / Out ---
+  tankerSealIn: 'tanker_seal_in.php',               // POST -> tanker seal-in
+  tankerSealOut: 'tanker_seal_out.php',             // POST -> tanker seal-out
+
+  // --- Warehouse Management hub + pallet modules ---
+  warehouseRights: 'warehouse_rights.php',          // POST {employee_id} -> allowed warehouse options
+  palletValidate: 'warehouse_pallet_validate.php',  // POST -> validate pallet
+  skuCode: 'warehouse_sku.php',                     // POST -> sku lookup
+  stockIn: 'warehouse_stockin.php',                 // POST -> stock in
+  palletSearch: 'warehouse_pallet_search.php',      // POST -> pallet search
+  savePalletLocation: 'warehouse_save_pallet_loc.php', // POST -> save pallet location
+  stockOut: 'warehouse_stockout.php',               // POST -> stock out
+  report: 'warehouse_report.php',                   // POST -> warehouse report
+
+  // --- Vehicle In / Vendor Material Inward ---
+  vendorList: 'get_vendor_list.php',                // POST {q} -> vendor search
+  sectionList: 'get_section_list.php',              // POST {q,userid} -> section search
+  vehicleData: 'get_vehicle_list.php',              // POST {vehicle_id} -> vehicle master record (prefill)
+  vehicleInward: 'vehicle_in_data.php',             // POST inward payload -> save gate-in (nu_form_no=15)
+
+  // --- Vendor Material Outward ---
+  vendorMatOutward: 'vendor_mat_outward.php',       // POST -> vendor material outward
 };
 
 // In-app portals. These are NOT under /app_api — they are the full web portals,

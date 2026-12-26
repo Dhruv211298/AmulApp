@@ -131,15 +131,18 @@ async function requestRaw(endpoint, fields, timeoutMs) {
       getDeviceId(),
     ]);
     const body = new FormData();
-    Object.entries(fields).forEach(([k, v]) => body.append(k, v));
-    if (token) body.append('token', token);
-    if (username) body.append('username', username);
-    if (userType) body.append('user_type', userType);
+    // Coerce to string and skip null/undefined. Appending undefined/null/number
+    // to the body is a known trigger for iOS "Network request failed" (Android
+    // silently coerces). This keeps multipart FormData, so Android is unchanged.
+    Object.entries(fields).forEach(([k, v]) => { if (v != null) body.append(k, String(v)); });
+    if (token) body.append('token', String(token));
+    if (username) body.append('username', String(username));
+    if (userType) body.append('user_type', String(userType));
     // device_id on EVERY request — require_token.php binds the token to this
     // device, so the guard needs it. Only appended when the caller hasn't
     // already supplied one (some screens send it explicitly), so an explicit
     // value is never overwritten.
-    if (deviceId && !('device_id' in fields)) body.append('device_id', deviceId);
+    if (deviceId && !('device_id' in fields)) body.append('device_id', String(deviceId));
 
     const { text, status } = await fetchTextWithTimeout(
       url,
@@ -149,8 +152,28 @@ async function requestRaw(endpoint, fields, timeoutMs) {
     return { text, status };
   };
 
+  // iOS can transiently fail the FIRST fetch to a host with "Network request
+  // failed" — not a timeout and not an HTTP response, just a dropped connect.
+  // Retry that ONCE; real timeouts and any HTTP response are never retried.
+  // Android is unaffected: it rarely throws here, so the retry almost never
+  // runs. The console line is log-only (no UI change) so the exact underlying
+  // error is visible in device/Metro logs if a failure ever survives.
+  const sendOnce = async tok => {
+    try {
+      return await send(tok);
+    } catch (e) {
+      const msg = String((e && e.message) || '');
+      if (/timed out/i.test(msg)) throw e; // genuine timeout — do not retry
+      if (typeof console !== 'undefined' && console.warn) {
+        console.warn('[api] transient request failure, retrying once:', endpoint, '-', msg);
+      }
+      await new Promise(r => setTimeout(r, 600));
+      return await send(tok);
+    }
+  };
+
   const token = await getItem(KEYS.apiToken);
-  let { text, status } = await send(token);
+  let { text, status } = await sendOnce(token);
 
   // Self-heal: on an auth-rejection response, refresh the token once and retry.
   //
@@ -167,7 +190,7 @@ async function requestRaw(endpoint, fields, timeoutMs) {
   if (looksUnauthorized(status, text)) {
     const fresh = await refreshToken();
     if (fresh && fresh !== token) {
-      ({ text } = await send(fresh));
+      ({ text } = await sendOnce(fresh));
     } else {
       // Session is unrecoverable. Report it (navigator shows ONE "Signed Out"
       // alert and resets to Login) and throw a TAGGED error so the calling
